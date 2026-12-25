@@ -1,0 +1,63 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.crola.vrvip'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.crola.vrvip'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        // Use the standard Android debug keystore so assembleRelease emits an
+        // installable, signed APK out of the box.
+        release {
+            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            // Keep class & entry names stable for LSPosed module loading and fast builds.
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The libxposed API is consumed as a bare jar: at runtime LSPosed provides the
+    // implementation. Bare jar also avoids AAR minCompileSdk metadata gates.
+    packaging {
+        resources {
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/*.version']
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // Pure Java: zero third-party runtime dependencies, 100% offline.
+    compileOnly files('libs/libxposed-api-102.0.0-classes.jar')
+}

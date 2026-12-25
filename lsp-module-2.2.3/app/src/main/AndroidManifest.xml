@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      libxposed API 102 module declaration:
+      - entry class: resources/META-INF/xposed/java_init.list
+      - module config: resources/META-INF/xposed/module.prop
+      - static scope: resources/META-INF/xposed/scope.list
+      Module name comes from android:label, description from android:description.
+    -->
+    <application
+        android:label="@string/app_name"
+        android:description="@string/app_description"
+        android:allowBackup="false"
+        android:hasCode="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- Retain legacy xposedsharedprefs flag for compatibility tools if queried. -->
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
+    </application>
+</manifest>

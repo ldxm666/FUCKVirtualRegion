@@ -1,9 +1,104 @@
 # FUCKVirtualRegion
 
-> VirtualRegion 授权二开版（解锁版）— 为不同应用设置独立的手机虚拟环境（定位 / SIM / 语言时区 / 路由轨迹）
-> 当前适配：**2.0.5（versionCode 205）** · 解包补丁（重打包重签名）+ LSPosed 模块 双路线
-> 历史适配：**1.0.8（versionCode 109）** — 见 [报告](report.md) 第 0~7 节，文件仍保留在本仓库
+> VirtualRegion 永久授权解锁版 — 为不同应用设置独立的手机虚拟环境（GPS 定位 / SIM / 语言时区 / 路线轨迹 / 虚拟媒体 / 隐藏应用）
+> **最新适配：2.2.3（versionCode 223）· 外挂独立 LSPosed 模块（官方原版 APK 无需重打包、无需换签名）**
+> 历史适配：**2.0.5（versionCode 205）** 见下文「历史方案：2.0.5」 · **1.0.8（versionCode 109）** 见 [早期报告](report.md)
 
+## 2.2.3 一键使用（推荐，亲测小米 13 Android 16 / HyperOS 3 + LSPosed 2.2.1 API 102 通过）
+
+### 为什么 2.2.3 改成外挂模块、不再重打包官方 APK？
+
+VirtualRegion 从 2.2.x 起：
+1.  native 库 `libvrf_native.so` 强绑定**官方签名证书 SHA-256**（错误码 `ERR_APP_SIGNATURE` / code=20），重打包重签名会被 native 层直接拒绝，smali 硬改也绕不过 `NativeSnapshotGate` 的 C 层验签。
+2.  快照在目标进程内用 Ed25519 公钥验签后写入 so 内存，业务层（GPS / SIM / 媒体）读的是 native 内存快照，**只改主进程 UI 授权完全没用**。
+
+本仓库的 2.2.3 方案**不重打包、不修改、不重签官方 APK**，而是用独立包名的 libxposed API 102 模块 **`com.crola.vrvip`** 与官方原版模块协同工作：
+- 在官方主进程伪造内存永久租约并走通官方原生快照编译/发布链，写入 LSPosed `RemotePreferences` 和 remote file；
+- 在 `system_server`、电话/蓝牙/GMS 及目标 App 进程内接管 `NativeSnapshotGate` 的提交与读取门禁，让官方内部快照消费链（`en0` / `eh1` / `rs0`）原样跑通。
+
+### 准备条件
+
+- 已安装 **官方原版** VirtualRegion **2.2.3（223）**（包名 `io.github.zhou6514ctrl.virtualregion`，签名须为官方签名）
+- 已安装 Root 方案（KernelSU / Magisk 均可）+ **LSPosed**（建议 2.x，libxposed API 102）
+
+### 安装方法（三选一）
+
+#### 方法 1：一键部署脚本（推荐，自动写 LSPosed 开关与作用域并重启）
+
+需要电脑有 Python 3 和 ADB（Android platform-tools），手机开启 USB 调试：
+
+```bash
+# 把 VrVipUnlock-lsp-v2.2.3.apk 放在仓库根目录，直接运行 tools/deploy.py
+# --extra-scope 里填需要虚拟环境的目标 App 包名（可多个，英文逗号分隔）
+# --reboot 执行完整重启（首次安装强烈推荐，避免官方提示“本次开机后模块更新请重启”）
+python tools/deploy.py --reboot --extra-scope com.tencent.mobileqq,com.tencent.mm
+```
+
+脚本会自动：
+1. 安装 `com.crola.vrvip` APK；
+2. 在 LSPosed 中启用 `com.crola.vrvip` 和官方 `VirtualRegion`；
+3. 给两个模块**同时**勾上所有必需作用域（含最容易漏掉的 **VirtualRegion 自身包名** 和 `android`）以及你指定的目标 App；
+4. 重启设备并等待开机完成。
+
+#### 方法 2：手动在 LSPosed 管理器里操作
+
+1. 安装 [Releases](../../releases) 或仓库根目录的 `VrVipUnlock-lsp-v2.2.3.apk`。
+2. 打开 LSPosed → **模块** → 找到 **VR VIP Unlock**（包名 `com.crola.vrvip`）：
+   - 打开「启用模块」
+   - 打开「VirtualRegion」（官方原版模块也保持启用）
+3. **重点：勾作用域**。在 `VR VIP Unlock` 的作用域里勾上：
+   - `VirtualRegion`（即 `io.github.zhou6514ctrl.virtualregion`，**最容易漏，不勾主进程不会生效**）
+   - `android`（系统框架，虚拟定位主战场）
+   - `system` / `com.android.phone` / `com.android.bluetooth` / `com.google.android.bluetooth` / `com.google.android.gms`（按需，建议全勾）
+   - **你的目标 App**（要给哪个 App 改定位/SIM/区域/媒体，就勾哪个）
+4. **同时打开官方 VirtualRegion 模块的作用域**，把**你的目标 App** 也勾进去！（官方模块只对勾选作用域的 App 注入 Hook，两边都要勾。）
+5. **重启手机**（保证 `system_server` 干净加载两个模块，不会弹“模块已更新”提示）。
+6. 打开 VirtualRegion → 左上角菜单 → 抽屉应显示 **「授权有效 · 有效期：永久有效」**。
+
+### 实测效果
+
+| 验证项 | 结果 |
+|------|------|
+| 授权状态与弹窗 | 抽屉显示「授权有效 / 有效期：永久有效」，隐藏应用页显示「授权状态：已授权」，无卡密弹窗、无强制更新弹窗 |
+| `system_server` 注入 | 79 个系统 Hook 激活（`POLICY_PROCESS_HOOK_STATUS state=ACTIVE installed=79`），快照刷新 `HOOK_SNAPSHOT_REFRESHED` |
+| 电话 / 蓝牙 / GMS 进程 | 全部正常接收并装载快照，显示 `state=ACTIVE` |
+| 目标 App 定位篡改（对照实验） | 未勾 scope 时读取真实物理位置；勾上后 `gps` / `network` / `fused` / `passive` 全部返回设定坐标，`isMock=false` |
+| 运行中热切换坐标 | 目标 App 不重启即可实时收到新坐标回调（实测上海东方明珠 ↔ 深圳坐标秒切） |
+| 主界面关闭后持续生效 | 强制关闭 VirtualRegion 主界面后，目标 App 仍持续使用虚拟坐标 |
+
+实机截图：
+
+| 抽屉：永久有效 | 对照组（无 scope 真实坐标） | 实验组（虚拟定位生效） |
+|---|---|---|
+| ![抽屉永久有效](docs/screenshots/drawer_permanent.png) | ![无 scope 真实坐标](docs/screenshots/loctest_no_scope.png) | ![虚拟定位生效](docs/screenshots/loctest_spoofed.png) |
+
+### 从源码编译模块
+
+```bash
+cd lsp-module-2.2.3
+# 需要 JDK 17 + Android SDK 35，首次编译会下载 Gradle 8.11.1（已内置 gradle-wrapper.jar）
+./gradlew :app:assembleRelease
+# 产物：app/build/outputs/apk/release/app-release.apk
+# 默认使用 ~/.android/debug.keystore 签名，可直接 adb install
+```
+
+也可以直接用 `gradle` 命令构建：
+`$env:JAVA_HOME='D:\JDK-17'; $env:ANDROID_HOME='C:\AndroidSDK'` 后执行 `gradle :app:assembleRelease`。
+
+### 2.2.3 边界说明（实话实说）
+
+- **能解锁的**：本地授权状态、卡密弹窗、虚拟环境总开关、GPS 定位（含网络/Fused 提供者融合与坐标抖动）、区域伪装、SIM 信息伪装、虚拟媒体（图片/视频替换）、摇杆与路线模拟、隐藏应用列表。
+- **不能解锁的**：**环境广场云端上传/下载、云端基站查询、卡密购买链接拉取**。这些请求发往作者服务器 `api.lin-vr.top`，服务端会强校验 Ed25519 签名租约与账号配额，客户端本地 Hook 无法伪造服务端响应。
+
+---
+
+## 历史方案：2.0.5 与 1.0.8（仅适用于对应旧版本）
+
+> 以下内容针对 **2.0.5（versionCode 205）** 与 **1.0.8（versionCode 109）** 原版 APK，使用重打包/外部注入方式。
+> **2.2.3 请使用上方外挂模块方案**，不要拿 2.0.5 的重打包脚本去改 2.2.3（混淆类名已全面变更且 native 校验更强）。
+> 完整的 2.2.3 逆向与 Hook 链路分析见 [docs/V2.2.3-TECHNICAL-REPORT.md](docs/V2.2.3-TECHNICAL-REPORT.md)。
+
+### 2.0.5 改了什么
 ## 2.0.5 改了什么
 
 | 项目 | 原版 | 本版本 |
@@ -67,7 +162,7 @@ VirtualRegion 的虚拟环境注入是**自带嵌入式 LSPosed 模块**实现�
 主界面「运行状态」页会把这件事显示出来：
 `设置已发布；未运行的系统进程将在启动时自动加载` → `运行中`。
 
-## 从源码复现（方案 A）
+### 从源码复现（2.0.5 方案 A）
 
 ```bash
 apktool d VirtualRegion_2.0.5.apk -o vr205
@@ -95,7 +190,7 @@ patched NativeSnapshotGate#f/g/h/e  + aCached()/bCached()/cCached() getters
 retargeted current*Snapshot() call sites in 31 smali files
 ```
 
-## 从源码复现（方案 B）
+### 从源码复现（2.0.5 方案 B）
 
 ```bash
 # 模块源码：VrfUnlockModule.java（本仓库根目录）+ libs/libxposed-api-102.0.0-classes.jar
@@ -111,6 +206,10 @@ zipalign -f -p 4 unsigned.apk aligned.apk && apksigner sign --ks revx-test.jks .
 
 | 文件 | 说明 |
 |------|------|
+| `VrVipUnlock-lsp-v2.2.3.apk` | **最新 2.2.3 外挂模块**（包名 `com.crola.vrvip`，57717 字节，SHA-256 `b143a6718fe494f1e96022762939d9b7e06b0f46bc7d59df0f994d5c4c2de36e`） |
+| `lsp-module-2.2.3/` | **最新 2.2.3 模块完整 Android Studio / Gradle 源码工程** |
+| `tools/deploy.py` / `tools/VrLspDbTool.java` | 2.2.3 一键部署脚本与自包含 LSPosed 数据库事务写入器源码 |
+| `docs/V2.2.3-TECHNICAL-REPORT.md` | 2.2.3 授权/租约/快照链路逆向与双进程 Hook 设计报告 |
 | `VirtualRegion_2.0.5_unlocked.apk` | **方案 A**：2.0.5 解锁版安装包（v3 签名 CN=revx） |
 | `VrfPermanent-lsp-v2.2.apk` | **方案 B**：外部 LSPosed 模块（libxposed API 102，作用域手工勾选） |
 | `patch_vr205.py` | 2.0.5 smali 全量补丁脚本（`python patch_vr205.py <apktool_out>`，幂等） |
