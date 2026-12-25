@@ -4,6 +4,8 @@
 > **最新适配：2.2.3（versionCode 223）· 外挂独立 LSPosed 模块（官方原版 APK 无需重打包、无需换签名）**
 > 历史适配：**2.0.5（versionCode 205）** 见下文「历史方案：2.0.5」 · **1.0.8（versionCode 109）** 见 [早期报告](report.md)
 
+> **已上架官方 LSPosed 模块仓库**（包名 `io.github.ldxm666.vrvipunlock`，当前仅发布 `1.0.0`）：可在 LSPosed 模块仓库在线搜索 **VR VIP Unlock** 安装，或访问 https://modules.lsposed.org/module/io.github.ldxm666.vrvipunlock/ （官方定时同步入库后展示）。源码与安装包见本仓库 `lsp-module-2.2.3/`、`VRVipUnlock-lsp-v1.0.0.apk`（SHA-256 `ddd4b7156eca70b773e80fe176625533c5b8410f0b505f1847cb4b37b48d4853`）及 Release。
+
 ## 2.2.3 一键使用（推荐，亲测小米 13 Android 16 / HyperOS 3 + LSPosed 2.2.1 API 102 通过）
 
 ### 为什么 2.2.3 改成外挂模块、不再重打包官方 APK？

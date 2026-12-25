@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.crola.vrvip'
+    namespace 'io.github.ldxm666.vrvipunlock'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.crola.vrvip'
+        applicationId 'io.github.ldxm666.vrvipunlock'
         minSdk 29
         targetSdk 35
         versionCode 1
